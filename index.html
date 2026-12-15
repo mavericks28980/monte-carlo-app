@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monte Carlo, seen</title>
+<meta name="claude:search" content="An interactive visual explainer of Monte Carlo simulation, built for phones. A home screen explains the idea and shows twelve example cards with icons: darts estimating pi, dice, coin flips, the birthday paradox, a penalty shootout, bridge safety, disease spread, commute time, species survival, a parachute training drop, search and rescue, and vehicles ready for duty. Tapping a card opens a one-screen simulation with tries buttons, a settling graph, a live picture and the answer, plus a back button. Like a probability teaching app.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Monte Carlo">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e9ecf2);--soft:light-dark(#5b6170,#a3aab8);--line:light-dark(#dfe2e8,#2a303b);--panel:light-dark(#f4f5f8,#171b22);--a:light-dark(#c1121f,#ff5c66);--b:light-dark(#0b4f8a,#5fa8ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+html,body{height:100%}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+button{font:500 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+[hidden]{display:none!important}
+.pad{padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#home{min-height:100%;max-width:980px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:16px}
+#home h1{font-size:clamp(32px,7vw,52px)}
+.lede{margin:0;color:var(--soft);max-width:60ch;font-size:16px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.flow span{background:var(--panel);border-radius:999px;padding:6px 12px}
+.flow i{font-style:normal;color:var(--a)}
+.pick{font:600 17px Inter,system-ui,sans-serif;margin:4px 0 -4px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(min-width:700px){.cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:100px;padding:12px 6px;border:0;border-radius:16px;background:var(--panel);font-size:14px;font-weight:600;line-height:1.2;text-align:center}
+.card:hover{box-shadow:inset 0 0 0 2px var(--a)}
+.card svg{width:46px;height:46px;flex:none;color:var(--ink)}
+@media(max-width:699px){#home{gap:12px}.lede{font-size:15px}.card{min-height:82px;padding:8px 4px;gap:5px;font-size:13px;border-radius:14px}.card svg{width:38px;height:38px}.cards{gap:8px}}
+#sim{height:100%;max-width:1240px;margin:0 auto;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto auto auto minmax(150px,1fr) auto auto;grid-template-areas:"bar" "q" "ph" "mini" "stage" "read" "act"}
+.bar{grid-area:bar;display:flex;align-items:center;gap:10px}
+.bar h2{font-size:21px}
+#back{width:44px;padding:0;display:grid;place-items:center;flex:none}
+#back svg{width:22px;height:22px}
+.qa{grid-area:q}
+.q{margin:0;font-weight:600;font-size:16px;line-height:1.35}
+details{font-size:14px;color:var(--soft);margin-top:2px}
+summary{cursor:pointer;color:var(--b);font-weight:600;padding:4px 0;width:max-content}
+details p{margin:4px 0 0;max-width:62ch}
+.ph{grid-area:ph;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--a)}
+.lbl{font-weight:600;font-size:15px}
+.seg{display:flex;gap:4px}
+.seg button{min-height:44px;min-width:44px;padding:0 8px;font-size:14px;border-color:currentColor;color:inherit}
+.seg button.on{background:currentColor}
+.seg button.on span{color:var(--bg)}
+.mini{grid-area:mini;background:var(--panel);border-radius:12px;padding:8px 12px 6px}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:13px;margin-bottom:2px}
+.hd b{color:var(--ink)}.hd span{color:var(--soft)}
+#conv{width:100%;height:92px;display:block;overflow:visible}
+.stage{grid-area:stage;position:relative;min-height:0;background:var(--panel);border-radius:14px}
+.stage canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block}
+.read{grid-area:read;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.est{font-family:Literata,Georgia,serif;font-weight:600;font-size:clamp(28px,6vw,44px);line-height:1;color:var(--a)}
+.err{color:var(--soft);font-size:14px}
+.act{grid-area:act;display:flex;gap:10px}
+.act button{flex:1 1 0;padding:0 10px}
+.act .go{background:var(--ink);color:var(--bg)}
+@media(min-width:900px){
+#sim{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:36px;row-gap:12px;
+  grid-template-rows:auto auto auto auto auto auto minmax(0,1fr);grid-template-areas:"bar stage" "q stage" "ph stage" "mini stage" "read stage" "act stage" ". stage"}
+#conv{height:200px}
+}
+.probe{position:absolute;width:0;height:0;overflow:hidden}
+.setb{margin-left:auto;padding:0 14px;font-size:15px;display:flex;align-items:center;gap:6px;flex:none}
+.setb svg{width:20px;height:20px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;pointer-events:none}
+.sh{pointer-events:auto;background:var(--bg);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 18px max(16px,env(safe-area-inset-bottom,0px));max-height:70vh;overflow:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.sh h3{margin:0;font:600 20px Literata,Georgia,serif}.shn,.shr{margin:0;font-size:14px;color:var(--soft)}.shr b{color:var(--a)}
+.sl{display:flex;flex-direction:column;gap:2px}.sl span{display:flex;justify-content:space-between;gap:10px;font-size:15px}.sl output{font-weight:600;color:var(--a)}
+.sl input{width:100%;height:40px;margin:0;accent-color:var(--a)}
+.sh-act{display:flex;gap:10px}.sh-act button{flex:1}
+@media(max-width:899px) and (max-height:740px){
+#sim{gap:5px;grid-template-rows:auto auto auto auto minmax(120px,1fr) auto auto}
+#conv{height:62px}.mini{padding:6px 10px 4px}.hd{font-size:12px}
+.bar h2{font-size:19px}#back{width:40px;min-height:40px}
+.q{font-size:15px;line-height:1.3}summary{padding:1px 0}
+.seg button,.act button{min-height:40px}
+.est{font-size:26px}.err{font-size:13px}
+}
+</style>
+</head>
+<body>
+<main id="home" class="pad">
+  <h1>Monte Carlo simulation</h1>
+  <p class="lede">Some questions are too hard to solve with a formula. Monte Carlo simulation answers them a simpler way: try the situation many times at random and count what happens. The more tries, the closer the answer gets to the truth.</p>
+  <div class="flow"><span>Try at random</span><i>→</i><span>Check what happened</span><i>→</i><span>Count and repeat</span></div>
+  <h2 class="pick">Pick an example</h2>
+  <div class="cards" id="cards"></div>
+</main>
+
+<section id="sim" class="pad" hidden>
+  <div class="bar"><button id="back" type="button" aria-label="Back to examples"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="simTitle"></h2><button id="setBtn" class="setb" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Settings</span></button></div>
+  <div class="qa"><p class="q" id="q"></p><details id="more"><summary>How it works</summary><p id="ask"></p></details></div>
+  <div class="ph"><span class="lbl">Tries</span><div class="seg" id="segA"></div></div>
+  <figure class="mini" style="margin:0">
+    <div class="hd"><b>The answer jumps around, then settles</b><span id="count"></span></div>
+    <svg id="conv" role="img" aria-label="Running answer against number of tries, dashed line is the right answer"></svg>
+  </figure>
+  <div class="stage" id="stage"><canvas id="cA"></canvas></div>
+  <div class="read"><b class="est" id="eA">–</b><span class="err" id="rA"></span></div>
+  <div class="act"><button class="go" id="raceBtn" type="button">Race to 100k</button><button id="run" type="button">Run again</button></div>
+</section>
+<div class="sheet" id="sheet" hidden><div class="sh" role="dialog" aria-labelledby="shT">
+  <h3 id="shT">Settings</h3><p class="shn">Move a slider and the simulation runs again.</p>
+  <div id="sliders"></div><p class="shr" id="shr"></p>
+  <div class="sh-act"><button id="reset" type="button">Reset</button><button class="go" id="done" type="button">Done</button></div>
+</div></div>
+
+<span class="probe" id="probeA" style="color:var(--a)"></span><span class="probe" id="probeInk" style="color:var(--ink)"></span><span class="probe" id="probeSoft" style="color:var(--soft)"></span><span class="probe" id="probeLine" style="color:var(--line)"></span>
+
+<script>
+{
+const NS=[10,100,1000,10000,100000];
+const lab=n=>n>=1000?(n/1000)+'k':String(n);
+const $=id=>document.getElementById(id);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DUR=2400,R=Math.random;
+const pct=v=>(v*100).toFixed(v<.1?2:1)+'%';
+const gauss=(m,s)=>m+s*Math.sqrt(-2*Math.log(1-R()))*Math.cos(2*Math.PI*R());
+const binom=(n,q)=>{if(n<=0||q<=0)return 0;if(q>=1)return n;const lq=Math.log(1-q);let k=0,i=Math.floor(Math.log(1-R())/lq);while(i<n){k++;i+=1+Math.floor(Math.log(1-R())/lq)}return k};
+const Phi=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+const C=(n,k)=>{let r=1;for(let i=0;i<k;i++)r=r*(n-i)/(i+1);return r};
+const pmf=(k,n,p)=>C(n,k)*p**k*(1-p)**(n-k);
+const circle=(c,x,y,r,fill,stroke,lw)=>{c.beginPath();c.arc(x,y,r,0,7);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||1.5;c.stroke()}};
+const fit=(c,t,x,y,mw,fs,wt)=>{let f=fs;do{c.font=`${wt||''} ${f}px Inter,system-ui,sans-serif`;f-=.5}while(f>9&&c.measureText(t).width>mw);c.fillText(t,x,y)};
+let col={};
+
+const S={
+pi:{tab:'Darts and π',truth:Math.PI,tname:'π = 3.1416',fmt:v=>v.toFixed(3),what:'our guess for π',lo:2.5,hi:3.8,
+  ask:'Throw darts at random at a square board with a circle drawn inside it. Count how many land inside the circle. That share, times 4, gives the famous number π (about 3.14). The more darts you throw, the closer you get.',
+  trial(){const x=R()*2-1,y=R()*2-1;return[x,y,x*x+y*y<=1]},est:(h,k)=>4*h/k},
+dice:{tab:'Two dice',what:'rolls totalling 7',
+  ask:'Roll two dice. How often do they add up to 7? The bars show how often each total came up. The black lines show the right answer.',
+  trial(){const a=1+(R()*6|0),b=1+(R()*6|0);return[a,b,a+b===this.v.t]}},
+coin:{tab:'Coin flips',wide:1,what:'heads',lo:0,hi:1,nA:10,
+  ask:'Flip a coin. It should land heads half the time. With only 10 flips it can easily look unfair, like 7 heads and 3 tails. With thousands of flips it comes out very close to half and half.',
+  trial(){const h=R()<this.v.p/100;return[h?1:0,0,h]}},
+birthday:{gen:1,tab:'Birthday paradox',what:'rooms with a shared birthday',
+  ask:'Put 23 people in a room. What are the chances that two of them have the same birthday? Most people think it is rare. Each try fills a new room with 23 new people.',
+  run(){const c=new Uint8Array(365),d=[];let v=0;for(let i=0;i<this.v.n;i++){const b=R()*365|0;v+=c[b]++;d.push(b)}return{v,ok:v>0,d}},
+  labels:['0','1','2','3','4+'],bin:v=>Math.min(v,4),okBin:i=>i>0,xl:'pairs sharing a birthday',
+  note:t=>t.ok?`${t.v} shared birthday pair${t.v>1?'s':''} in this room`:'No shared birthday in this room',
+  draw(c,x,y,w,h,pc,t){const cx=x+w/2,cy=y+h/2,rr=Math.min(w,h)/2-12,N=t.d.length,pos=i=>[cx+rr*Math.cos(i/N*6.283-1.571),cy+rr*Math.sin(i/N*6.283-1.571)];
+    c.strokeStyle=pc;c.lineWidth=2;const hit=new Set();
+    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)if(t.d[i]===t.d[j]){hit.add(i);hit.add(j);const[a,b]=[pos(i),pos(j)];c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+    for(let i=0;i<N;i++){const[a,b]=pos(i);circle(c,a,b,Math.max(2.5,Math.min(rr*.11,rr*2.6/N)),hit.has(i)?pc:col.soft)}}},
+pens:{gen:1,tab:'Penalty shootout',what:'shootouts won by Team A',
+  ask:'Team A is the better team: it scores 8 out of 10 penalties. Team B scores 7 out of 10. Each team takes 5 kicks. If it is a tie, they keep kicking one each until someone misses. How often does the better team win?',
+  run(){const a=[],b=[];let ga=0,gb=0;for(let i=0;i<5;i++){const x=R()<this.v.a/100,y=R()<this.v.b/100;a.push(x);b.push(y);ga+=x;gb+=y}
+    let v=ga-gb;if(!v){for(;;){const x=R()<this.v.a/100,y=R()<this.v.b/100;a.push(x);b.push(y);ga+=x;gb+=y;if(x!==y){v=x?.5:-.5;break}}}return{v,ok:v>0,a,b,ga,gb}},
+  labels:['B 3+','B 2','B 1','B sd','A sd','A 1','A 2','A 3+'],bin:v=>v<=-3?0:v===-2?1:v===-1?2:v===-.5?3:v===.5?4:v===1?5:v===2?6:7,okBin:i=>i>=4,xl:'who won, and by how many goals (sd = extra kicks)',
+  note:t=>`A ${t.ga}–${t.gb} B, Team ${t.ok?'A':'B'} wins${t.a.length>5?' in sudden death':''}`,
+  draw(c,x,y,w,h,pc,t){const K=Math.min(t.a.length,12),lw=28,cw=(w-lw)/Math.max(K,5),r=Math.min(cw*.36,h*.15);
+    c.fillStyle=col.ink;c.font=`600 ${Math.max(13,r)}px Inter,system-ui,sans-serif`;c.textAlign='left';c.textBaseline='middle';c.fillText('A',x,y+h*.3);c.fillText('B',x,y+h*.7);
+    [[t.a,.3,pc],[t.b,.7,col.ink]].forEach(([ks,fy,fc])=>ks.slice(0,K).forEach((g,i)=>{const cx=x+lw+(i+.5)*cw,cy=y+h*fy;
+      if(g)circle(c,cx,cy,r,fc);else{circle(c,cx,cy,r,null,col.soft,2);c.beginPath();c.moveTo(cx-r*.5,cy-r*.5);c.lineTo(cx+r*.5,cy+r*.5);c.moveTo(cx+r*.5,cy-r*.5);c.lineTo(cx-r*.5,cy+r*.5);c.stroke()}}));
+    if(K>5){c.strokeStyle=col.soft;c.setLineDash([3,3]);c.beginPath();c.moveTo(x+lw+5*cw,y+h*.12);c.lineTo(x+lw+5*cw,y+h*.88);c.stroke();c.setLineDash([])}c.textBaseline='alphabetic'}},
+bridge:{gen:1,tab:'Bridge safety',what:'times the bridge breaks',
+  ask:'A bridge can hold about 140 tonnes. The heaviest traffic on it is about 100 tonnes. But neither number is exact: some steel is a little weaker, some lorries are overloaded. How often is the weight more than the bridge can take?',
+  run(){const L=gauss(this.v.L,15),St=gauss(this.v.S,15);return{v:St-L,ok:St<L,L,St}},
+  labels:['-20','-10','0','10','20','30','40','50','60','70','80','90'],bin:v=>Math.max(0,Math.min(11,Math.floor((v+20)/10))),okBin:i=>i<2,xl:'extra strength left, in tonnes (below 0 = bridge breaks)',
+  note:t=>`Load ${Math.round(t.L)} t vs strength ${Math.round(t.St)} t: ${t.ok?'collapse':'holds'}`,
+  draw(c,x,y,w,h,pc,t){const gy=y+h*.86,dy=y+h*.45,l=x+w*.06,r=x+w*.94,m=(l+r)/2,sag=t.ok?h*.2:0,pw=w*.07;
+    c.fillStyle=col.line;c.fillRect(x,gy,w,h*.14);c.fillStyle=col.soft;c.fillRect(l,dy,pw,gy-dy);c.fillRect(r-pw,dy,pw,gy-dy);
+    c.strokeStyle=t.ok?pc:col.ink;c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(l,dy);c.lineTo(m-3,dy+sag);c.moveTo(m+3,dy+sag);c.lineTo(r,dy);c.stroke();c.lineCap='butt';
+    const tw=w*.2,th=h*.14,tx=m-tw/2,ty=dy+sag-th-6;c.fillStyle=t.ok?pc:col.ink;c.fillRect(tx,ty,tw*.72,th);c.fillRect(tx+tw*.74,ty+th*.3,tw*.26,th*.7);
+    circle(c,tx+tw*.18,ty+th+2,4,col.soft);circle(c,tx+tw*.82,ty+th+2,4,col.soft);
+    c.font=`${Math.max(13,w/26)}px Inter,system-ui,sans-serif`;c.fillStyle=col.ink;c.textAlign='left';c.fillText(`load ${Math.round(t.L)} t`,x,y+16);c.textAlign='right';c.fillText(`strength ${Math.round(t.St)} t`,x+w,y+16)}},
+flu:{gen:1,tab:'Disease spread',what:'villages where 20+ got sick',
+  ask:'One sick person arrives in a village of 100 people. Each sick person may pass it on to others before getting better. Sometimes it dies out quickly, sometimes lots of people catch it. How often do 20 or more people get sick?',
+  run(){let Sx=99,I=1,v=1;const g=[1];while(I>0){const n=binom(Sx,1-(1-this.v.c/100)**I);Sx-=n;I=n;v+=n;if(n)g.push(n)}return{v,ok:v>=20,g}},
+  labels:['1','10','20','30','40','50','60','70','80','90'],bin:v=>Math.min(9,Math.floor(v/10)),okBin:i=>i>=2,xl:'people who got sick, out of 100',
+  note:t=>`${t.v} of 100 caught it, in ${t.g.length} wave${t.g.length>1?'s':''}`,
+  draw(c,x,y,w,h,pc,t){const cs=Math.min(w,h)/10,x0=x+(w-cs*10)/2,gen=[];t.g.forEach((n,gi)=>{for(let i=0;i<n;i++)gen.push(gi)});const G=Math.max(1,t.g.length-1);
+    for(let i=0;i<100;i++){const cx=x0+(i%10+.5)*cs,cy=y+((i/10|0)+.5)*cs;if(i<gen.length){c.globalAlpha=1-.7*gen[i]/G;circle(c,cx,cy,cs*.38,pc);c.globalAlpha=1}else circle(c,cx,cy,cs*.32,null,col.soft,1.5)}}},
+commute:{gen:1,tab:'Commute time',what:'days you arrive late',
+  ask:'You leave home at 8:20 for a meeting at 9:00. You walk to the bus stop, wait for the bus (it can take up to 12 minutes to come), ride the bus, stop at traffic lights, then walk again. How often will you be late?',
+  run(){const wait=R()*this.v.bus,bus=Math.max(10,gauss(18,3));let li=0;for(let i=0;i<6;i++)if(R()<.5)li+=R()*1.5;const v=9+wait+bus+li;return{v,ok:v>this.v.D,seg:[5,wait,bus,li,4]}},
+  bin(v){return Math.max(0,Math.min(12,Math.floor((v-cst(this.v))/2)))},okBin(i){return cst(this.v)+2*i>=this.v.D},
+  note:t=>{const m=60-S.commute.v.D+Math.round(t.v);return`Arrived ${8+Math.floor(m/60)}:${String(m%60).padStart(2,'0')}, ${t.ok?'late':'on time'}`},
+  draw(c,x,y,w,h,pc,t){const E=Math.max(55,S.commute.v.D+15),sx=v=>x+v/E*w,by=y+h*.4,bh=h*.24,nm=['walk','wait','bus','lights','walk'],fills=[col.soft,col.line,pc,col.ink,col.soft];let a=0;
+    c.font=`${Math.max(13,w/28)}px Inter,system-ui,sans-serif`;c.textAlign='center';
+    t.seg.forEach((d,i)=>{c.fillStyle=fills[i];c.fillRect(sx(a),by,sx(a+d)-sx(a),bh);if(sx(a+d)-sx(a)>34){c.fillStyle=col.ink;c.fillText(nm[i],(sx(a)+sx(a+d))/2,i%2?by+bh+18:by-8)}a+=d});
+    c.strokeStyle=col.ink;c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.moveTo(sx(S.commute.v.D),y+h*.1);c.lineTo(sx(S.commute.v.D),y+h*.95);c.stroke();c.setLineDash([]);
+    c.fillStyle=col.ink;c.textAlign='left';c.fillText('9:00',sx(S.commute.v.D)+5,y+h*.16)}},
+species:{gen:1,tab:'Species survival',what:'groups that died out',
+  ask:'A group of 40 wild animals lives in a forest. In good years more babies are born, in bad years many die, and now and then a very cold winter kills half of them. If only 1 or none are left, they are gone for good. How often does that happen within 30 years?',
+  run(){let n=this.v.n,gone=0;const path=[n];for(let yr=1;yr<=30;yr++){n=n*Math.exp(gauss(-.02,.3));if(R()<this.v.w/100)n/=2;n=Math.round(n);path.push(n);if(n<2){gone=yr;break}}return{v:gone?0:n,ok:!!gone,path,gone}},
+  labels:['gone','2+','10+','20+','40+','80+','160+'],bin:v=>v<2?0:v<10?1:v<20?2:v<40?3:v<80?4:v<160?5:6,okBin:i=>i===0,xl:'animals left after 30 years',
+  note:t=>t.ok?`Died out in year ${t.gone}`:`${t.v} animals left after 30 years`,
+  draw(c,x,y,w,h,pc,t){const L=x+30,Rr=x+w-6,T=y+8,B=y+h-22,mx=Math.max(80,...t.path),sx=i=>L+i/30*(Rr-L),sy=v=>B-v/mx*(B-T);
+    c.strokeStyle=col.line;c.lineWidth=1;c.beginPath();c.moveTo(L,B);c.lineTo(Rr,B);c.moveTo(L,T);c.lineTo(L,B);c.stroke();
+    c.font=`${Math.max(12,w/30)}px Inter,system-ui,sans-serif`;c.fillStyle=col.soft;c.textAlign='right';c.fillText(mx,L-4,T+8);c.fillText('0',L-4,B);c.textAlign='left';c.fillText('year 0',L,B+16);c.textAlign='right';c.fillText('year 30',Rr,B+16);
+    c.strokeStyle=pc;c.lineWidth=2.5;c.beginPath();t.path.forEach((v,i)=>i?c.lineTo(sx(i),sy(v)):c.moveTo(sx(i),sy(v)));c.stroke();
+    const e=t.path.length-1;circle(c,sx(e),sy(t.path[e]),5,t.ok?col.ink:pc)}},
+para:{gen:1,tab:'Parachute drop',what:'jumpers landing in the safe zone',
+  ask:'Trainees jump from a plane and steer towards a landing target. The wind pushes each one a little off course, by a different amount every time. The safe landing zone is a circle 75 metres around the target. How often does a jumper land inside it?',
+  run(){const X=gauss(this.v.wind,35),Y=gauss(0,35),v=Math.hypot(X,Y);return{v,ok:v<=this.v.R,a:Math.atan2(Y,X)}},
+  labels:['0','15','30','45','60','75','90','105','120','135','150+'],bin:v=>Math.min(10,Math.floor(v/15)),okBin(i){return i<this.v.R/15},
+  note:t=>`Landed ${Math.round(t.v)} m from the target: ${t.ok?'safe':'outside the zone'}`,
+  draw(c,x,y,w,h,pc,t,p){const Rz=S.para.v.R,sc=(h/2-18)/Rz,cx=x+w/2,cy=y+h/2+8,r=Math.max(2,w/170);
+    c.fillStyle=col.line;c.globalAlpha=.7;c.beginPath();c.arc(cx,cy,Rz*sc,0,7);c.fill();c.globalAlpha=1;c.strokeStyle=col.ink;c.lineWidth=1.5;c.stroke();
+    const m=Math.min(p.shown,400);for(let k=0;k<m;k++){const d=p.xs[k]*sc,a=p.ys[k];circle(c,cx+Math.cos(a)*d,cy+Math.sin(a)*d,r,p.ok[k]?pc:col.soft)}
+    c.strokeStyle=col.ink;c.lineWidth=2;c.beginPath();c.moveTo(cx-7,cy);c.lineTo(cx+7,cy);c.moveTo(cx,cy-7);c.lineTo(cx,cy+7);c.stroke();
+    circle(c,cx+Math.cos(t.a)*t.v*sc,cy+Math.sin(t.a)*t.v*sc,r+4,null,col.ink,2);
+    c.fillStyle=col.soft;c.font=`${Math.max(12,w/30)}px Inter,system-ui,sans-serif`;c.textAlign='left';c.fillText('wind →',x+4,y+14);c.textAlign='center';c.fillText('safe zone',cx,cy-Rz*sc-6)}},
+sar:{gen:1,tab:'Search and rescue',what:'boats found in the search area',
+  ask:'A small boat is lost at sea. For 6 hours the wind and currents push it along, a bit differently every hour. The rescue team searches everything within 3 km of where they expect it to be. How often is the boat inside the search area?',
+  run(){let X=0,Y=0;const path=[[0,0]];const H=this.v.H;for(let i=0;i<H;i++){X+=gauss(1.2,.8);Y+=gauss(.3,.8);path.push([X,Y])}const dx=X-1.2*H,dy=Y-.3*H,v=Math.hypot(dx,dy);return{v,ok:v<=this.v.R,a:Math.atan2(dy,dx),path}},
+  labels:['0','1','2','3','4','5','6','7','8','9+'],bin:v=>Math.min(9,Math.floor(v)),okBin(i){return i<this.v.R},
+  note:t=>`${t.ok?'Found':'Not found'}: ${t.v.toFixed(1)} km from the search centre`,
+  draw(c,x,y,w,h,pc,t,p){const H=S.sar.v.H,Rz=S.sar.v.R,cx0=1.2*H,cy0=.3*H,sc=Math.min(w/(cx0+Rz+3),h/(2*Rz+3)),ox=x+(w-(cx0+Rz+2)*sc)/2+sc,oy=y+h/2+cy0*sc,X=v=>ox+v*sc,Y=v=>oy-v*sc,r=Math.max(2,w/190);
+    c.fillStyle=col.line;c.globalAlpha=.35;c.fillRect(x,y,w,h);c.globalAlpha=1;
+    c.fillStyle=pc;c.globalAlpha=.12;c.beginPath();c.arc(X(cx0),Y(cy0),Rz*sc,0,7);c.fill();c.globalAlpha=1;c.strokeStyle=pc;c.lineWidth=2;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
+    const m=Math.min(p.shown,300);for(let k=0;k<m;k++){const d=p.xs[k],a=p.ys[k];circle(c,X(cx0+Math.cos(a)*d),Y(cy0+Math.sin(a)*d),r,p.ok[k]?pc:col.soft)}
+    c.strokeStyle=col.ink;c.lineWidth=1.5;c.setLineDash([4,3]);c.beginPath();t.path.forEach(([a,b],i)=>i?c.lineTo(X(a),Y(b)):c.moveTo(X(a),Y(b)));c.stroke();c.setLineDash([]);
+    circle(c,X(0),Y(0),5,col.ink);const e=t.path[t.path.length-1];circle(c,X(e[0]),Y(e[1]),7,t.ok?pc:col.ink);circle(c,X(e[0]),Y(e[1]),7,null,col.bg,2);
+    c.font=`${Math.max(12,w/30)}px Inter,system-ui,sans-serif`;c.fillStyle=col.ink;c.textAlign='left';c.fillText('lost here',X(0)-4,Y(0)+20);
+    c.fillStyle=pc;c.textAlign='center';c.fillText('search area',X(cx0),Y(cy0+Rz)-6)}},
+fleet:{gen:1,tab:'Vehicles ready',what:'days with 15+ vehicles ready',
+  ask:'A unit has 20 vehicles. On any day, each one has a 1 in 5 chance of being in the workshop for repairs. The unit needs at least 15 ready to do its job. How often does it have enough?',
+  run(){const r=[];let v=0;for(let i=0;i<20;i++){const ok=R()>=this.v.r/100;r.push(ok);v+=ok}return{v,ok:v>=this.v.need,r}},
+  labels:['≤10','11','12','13','14','15','16','17','18','19','20'],bin:v=>Math.max(0,v-10),okBin(i){return i>=this.v.need-10},
+  note:t=>`${t.v} of 20 ready: ${t.ok?'enough':'not enough'}`,
+  draw(c,x,y,w,h,pc,t){const cw=w/5,ch=h/4,tw=Math.min(cw*.74,ch*1.3),th=tw*.55;
+    t.r.forEach((ok,i)=>{const cx=x+(i%5+.5)*cw,cy=y+((i/5|0)+.5)*ch,x0=cx-tw/2,y0=cy-th/2;
+      c.beginPath();c.rect(x0,y0,tw*.62,th*.72);c.moveTo(x0+tw*.65,y0+th*.22);c.lineTo(x0+tw*.84,y0+th*.22);c.lineTo(x0+tw,y0+th*.47);c.lineTo(x0+tw,y0+th*.72);c.lineTo(x0+tw*.65,y0+th*.72);c.closePath();
+      if(ok){c.fillStyle=pc;c.fill()}else{c.strokeStyle=col.soft;c.lineWidth=1.5;c.stroke()}
+      [.2,.82].forEach(f=>circle(c,x0+tw*f,y0+th*.82,th*.16,ok?col.ink:null,ok?null:col.soft,1.5))})}}
+};
+
+function cst(v){const m=29.3+v.bus/2;return v.D-2*Math.round((v.D-m+12)/2)}
+const clk=m=>`${8+Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+const SET={
+ dice:{p:[['t','Target total',2,12,1,7,'']],ex:v=>(6-Math.abs(v.t-7))/36,
+   q:v=>`How often do two dice add up to ${v.t}?`,
+   a:v=>`Roll two dice. How often do they add up to ${v.t}? The bars show how often each total came up. The black lines show the right answer.`,
+   w:v=>`rolls totalling ${v.t}`},
+ coin:{p:[['p','Chance of heads',10,90,5,50,'%']],ex:v=>v.p/100,
+   q:v=>v.p===50?'Does a fair coin really land heads half the time?':`A coin lands heads ${v.p}% of the time. Do the flips show that?`,
+   a:v=>`Flip a coin that lands heads ${v.p}% of the time${v.p===50?' (a fair coin)':''}. With only 10 flips the share of heads can look very different from ${v.p}%. With thousands of flips it comes out very close to ${v.p}%.`},
+ birthday:{p:[['n','People in the room',5,60,1,23,'']],ex:v=>1-[...Array(v.n).keys()].reduce((a,i)=>a*(365-i)/365,1),
+   q:v=>`In a room of ${v.n} people, how often do two share a birthday?`,
+   a:v=>`Put ${v.n} people in a room. What are the chances that two of them have the same birthday? Most people think it is rare. Each try fills a new room with ${v.n} new people.`},
+ pens:{p:[['a','Team A scores',50,95,5,80,'%'],['b','Team B scores',50,95,5,70,'%']],
+   ex:v=>{const pa=v.a/100,pb=v.b/100;let win=0,tie=0;for(let i=0;i<=5;i++)for(let j=0;j<=5;j++){const q=pmf(i,5,pa)*pmf(j,5,pb);if(i>j)win+=q;if(i===j)tie+=q}const d=pa*(1-pb)+pb*(1-pa);return win+tie*(d?pa*(1-pb)/d:.5)},
+   q:v=>`Team A scores ${v.a}% of its penalties, Team B ${v.b}%. How often does A win?`,
+   a:v=>`Team A scores ${v.a} out of 100 penalties and Team B scores ${v.b} out of 100. Each team takes 5 kicks. If it is a tie, they keep kicking one each until someone misses. How often does Team A win?`},
+ bridge:{p:[['L','Heaviest daily load',60,140,5,100,' t'],['S','Bridge strength',100,200,5,140,' t']],ex:v=>Phi((v.L-v.S)/Math.sqrt(450)),
+   a:v=>`A bridge can hold about ${v.S} tonnes. The heaviest traffic on it is about ${v.L} tonnes. But neither number is exact: some steel is a little weaker, some lorries are overloaded. How often is the weight more than the bridge can take?`},
+ flu:{p:[['c','Chance of passing it on',.5,3,.1,1.6,'%']],
+   a:v=>`One sick person arrives in a village of 100 people. Each sick person has a ${v.c.toFixed(1)}% chance of passing it to each healthy person before getting better. Sometimes it dies out quickly, sometimes lots of people catch it. How often do 20 or more people get sick?`},
+ commute:{p:[['D','Minutes to get there',30,55,1,40,' min'],['bus','Bus comes every',5,20,1,12,' min']],
+   q:v=>`Leaving at ${clk(60-v.D)} for a 9:00 meeting, how often are you late?`,
+   a:v=>`You leave home at ${clk(60-v.D)} for a meeting at 9:00. You walk to the bus stop, wait for the bus (it comes every ${v.bus} minutes), ride the bus, stop at traffic lights, then walk again. How often will you be late?`,
+   lab:v=>Array.from({length:13},(_,i)=>i%2?'':String(cst(v)+2*i)),xl:v=>`minutes from home to meeting (over ${v.D} = late)`},
+ species:{p:[['n','Animals at the start',10,100,5,40,''],['w','Chance of a killer winter',0,20,1,5,'%']],
+   q:v=>`${v.n} wild animals face good and bad years. How often do they die out within 30 years?`,
+   a:v=>`A group of ${v.n} wild animals lives in a forest. In good years more babies are born, in bad years many die, and in ${v.w} years out of 100 a very cold winter kills half of them. If only 1 or none are left, they are gone for good. How often does that happen within 30 years?`},
+ para:{p:[['wind','Wind push',0,60,5,15,' m'],['R','Safe zone size',30,150,15,75,' m']],
+   a:v=>`Trainees jump from a plane and steer towards a landing target. The wind pushes them about ${v.wind} metres off course on average, plus a random amount each time. The safe landing zone is a circle ${v.R} metres around the target. How often does a jumper land inside it?`,
+   xl:v=>`metres from the target (under ${v.R} = safe)`},
+ sar:{p:[['H','Hours lost at sea',1,12,1,6,' h'],['R','Search area radius',1,6,1,3,' km']],
+   q:v=>`How often is the lost boat inside the search area after ${v.H} hour${v.H>1?'s':''}?`,
+   a:v=>`A small boat is lost at sea. For ${v.H} hour${v.H>1?'s':''} the wind and currents push it along, a bit differently every hour. The rescue team searches everything within ${v.R} km of where they expect it to be. How often is the boat inside the search area?`,
+   xl:v=>`km from the search centre (under ${v.R} = found)`},
+ fleet:{p:[['need','Vehicles needed',11,20,1,15,''],['r','Chance one is in repair',5,40,5,20,'%']],
+   ex:v=>{let t=0;for(let k=v.need;k<=20;k++)t+=pmf(k,20,1-v.r/100);return t},
+   q:v=>`With 20 vehicles, how often are at least ${v.need} ready on a given day?`,
+   a:v=>`A unit has 20 vehicles. On any day, each one has a ${v.r}% chance of being in the workshop for repairs. The unit needs at least ${v.need} ready to do its job. How often does it have enough?`,
+   w:v=>`days with ${v.need}+ vehicles ready`,xl:v=>`vehicles ready (${v.need} or more = enough)`}
+};
+const LS='mc-settings';let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){}
+for(const k in SET){const c=SET[k],t=S[k];t.cfg=c;t.par=c.p;t.ex=c.ex;t.v={};
+  for(const p of c.p){const o=saved[k]&&saved[k][p[0]];t.v[p[0]]=typeof o==='number'&&o>=p[2]&&o<=p[3]?o:p[5]}}
+function texts(t){const c=t.cfg;if(!c)return;const v=t.v;if(c.q)t.q=c.q(v);if(c.a)t.ask=c.a(v);if(c.w)t.what=c.w(v);if(c.xl)t.xl=c.xl(v);if(c.lab)t.labels=c.lab(v)}
+function save(){try{const o={};for(const k in SET)o[k]=S[k].v;localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
+function ready(t){
+  if(t.ex){t.truth=t.ex(t.v);t.tname='exact '+pct(t.truth)}
+  else if(t.gen){let h=0;const N=100000;for(let i=0;i<N;i++)h+=t.run().ok;t.truth=h/N;t.tname='about '+pct(t.truth)}
+  if(t.wide){t.lo=0;t.hi=1}else if(t.ex||t.gen){t.lo=t.truth<.1?0:Math.max(0,t.truth-.25);t.hi=t.truth<.1?Math.max(t.truth*4,.02):Math.min(1,t.truth+.25)}
+  t.fmt=t.fmt||pct;t.est=t.est||((h,k)=>h/k);t.ready=1}
+
+const Q={"para":"How often does a trainee land inside the safe zone?","sar":"How often is the lost boat inside the search area after 6 hours?","fleet":"With 20 vehicles, how often are at least 15 ready on a given day?","pi": "Can random darts work out the number π (3.14…)?", "dice": "How often do two dice add up to 7?", "coin": "Does a fair coin really land heads half the time?", "birthday": "In a room of 23 people, how often do two share a birthday?", "pens": "Team A scores 8 of 10 penalties, Team B 7 of 10. How often does A win?", "bridge": "How often is the traffic heavier than the bridge can hold?", "flu": "One sick person enters a village of 100. How often do 20 or more get sick?", "commute": "Leaving at 8:20 for a 9:00 meeting, how often are you late?", "species": "40 wild animals face good and bad years. How often do they die out within 30 years?"};
+for(const k in Q)S[k].q=Q[k];
+for(const k in S)texts(S[k]);
+const KEYS=Object.keys(S);
+let sc='pi';
+const P=['A'].map(id=>({id,nBy:Object.fromEntries(KEYS.map(k=>[k,S[k].nA||100])),get n(){return this.nBy[sc]},set n(v){this.nBy[sc]=v},err:null,
+  cv:$('c'+id),e:$('e'+id),r:$('r'+id),seg:$('seg'+id),el:$('p'+id),xs:null,ys:null,ok:null,shown:0,drawn:0,hc:0,ht:0,bc:[],bt:0,counts:[],conv:[],sample:null}));
+function colors(){col={bg:getComputedStyle(document.body).backgroundColor,ink:getComputedStyle($('probeInk')).color,soft:getComputedStyle($('probeSoft')).color,line:getComputedStyle($('probeLine')).color,A:getComputedStyle($('probeA')).color}}
+
+function simulate(p){
+  const s=S[sc],n=p.n,xs=new Float32Array(n),ys=new Float32Array(n),ok=new Uint8Array(n),conv=[];
+  let h=0,next=1;
+  for(let k=0;k<n;k++){if(s.gen){const t=s.run();xs[k]=t.v;ok[k]=t.ok?1:0;if(t.a!=null)ys[k]=t.a}else{const t=s.trial();xs[k]=t[0];ys[k]=t[1];ok[k]=t[2]?1:0}h+=ok[k];
+    if(k+1>=next||k===n-1){conv.push([k+1,s.est(h,k+1)]);next=Math.max(k+2,Math.ceil((k+1)*1.06))}}
+  return{xs,ys,ok,conv};
+}
+function load(p,r){const s=S[sc];Object.assign(p,{xs:r.xs,ys:r.ys,ok:r.ok,conv:r.conv,shown:0,drawn:0,hc:0,ht:0,bt:0,err:null,bc:new Array(s.labels?s.labels.length:0).fill(0),counts:new Array(13).fill(0),sample:s.gen?s.run():null})}
+
+function sizeCanvas(p){const d=devicePixelRatio||1,w=p.cv.clientWidth;if(p.cv.width!==Math.round(w*d)){p.cv.width=Math.round(w*d);p.cv.height=Math.round(w*d)}const c=p.cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return[c,w]}
+
+function drawGen(p,c,w,s,pc){
+  for(let k=p.bt;k<p.shown;k++)p.bc[s.bin(p.xs[k])]++;p.bt=p.shown;
+  c.clearRect(0,0,w,w);
+  const fs=Math.max(12,Math.min(15,w/24)),sh=w*.44;
+  if(p.sample){c.save();c.beginPath();c.rect(0,0,w,sh);c.clip();s.draw(c,0,0,w,sh,pc,p.sample,p);c.restore();c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=col.ink;fit(c,s.note(p.sample),w/2,sh+fs+6,w-4,fs,600)}
+  const top=sh+fs*2+22,bot=w-fs-8,H=bot-top,nb=s.labels.length,bw=w/nb,f=s.sqrt?Math.sqrt:(v=>v);
+  const fr=p.bc.map(x=>p.shown?f(x/p.shown):0),mx=Math.max(...fr,1e-9);
+  c.fillStyle=col.soft;c.textAlign='left';fit(c,s.xl,0,top-8,w,fs*.9);c.font=`${fs*.9}px Inter,system-ui,sans-serif`;
+  const skip=s.labels.some(l=>c.measureText(l).width>bw-3);
+  for(let i=0;i<nb;i++){const hb=fr[i]/mx*H,o=s.okBin(i);c.fillStyle=o?pc:col.soft;c.globalAlpha=o?1:.45;c.fillRect(i*bw+bw*.1,bot-hb,bw*.8,hb);c.globalAlpha=1;
+    if(!skip||i%2===0){c.fillStyle=o?pc:col.soft;c.textAlign='center';c.fillText(s.labels[i],i*bw+bw/2,w-4)}}
+  c.strokeStyle=col.ink;c.lineWidth=1;c.beginPath();c.moveTo(0,bot+.5);c.lineTo(w,bot+.5);c.stroke();
+}
+
+function drawPanel(p,full){
+  const[c,w]=sizeCanvas(p),pc=col[p.id],s=S[sc];if(w<24)return;
+  if(s.gen)drawGen(p,c,w,s,pc);
+  else if(sc==='pi'){
+    const pad=4,sz=w-2*pad,R2=sz/2,cx=pad+R2,cy=pad+R2;
+    if(full||p.drawn===0){c.clearRect(0,0,w,w);c.fillStyle=col.line;c.globalAlpha=.45;c.fillRect(pad,pad,sz,sz);c.globalAlpha=1;
+      c.strokeStyle=col.ink;c.lineWidth=1.5;c.beginPath();c.arc(cx,cy,R2,0,7);c.stroke();p.drawn=0}
+    const rad={10:7,100:4.2,1000:2.4,10000:1.25,100000:.7}[p.n]*Math.max(.7,w/360);
+    c.globalAlpha=p.n>=100000?.55:p.n>=10000?.8:.95;
+    for(const want of[1,0]){c.fillStyle=want?pc:col.soft;c.beginPath();
+      for(let k=p.drawn;k<p.shown;k++){if(p.ok[k]!==want)continue;const x=cx+p.xs[k]*R2,y=cy+p.ys[k]*R2;c.moveTo(x+rad,y);c.arc(x,y,rad,0,7)}c.fill()}
+    c.globalAlpha=1;p.drawn=p.shown;
+  }else if(sc==='coin'){
+    for(let k=p.drawn;k<p.shown;k++)p.counts[p.ok[k]]++;p.drawn=p.shown;
+    c.clearRect(0,0,w,w);
+    const cols=p.n<=10?5:10,tot=Math.min(p.n,100),rows=Math.ceil(tot/cols),gh=w*.58,cell=Math.min(w/cols,gh/rows),r=cell*.42,x0=(w-cols*cell)/2,m=Math.min(p.shown,100);
+    c.textAlign='center';c.textBaseline='middle';c.font=`600 ${Math.max(9,r)}px Inter,system-ui,sans-serif`;
+    for(let i=0;i<tot;i++){const x=x0+(i%cols+.5)*cell,y=((i/cols|0)+.5)*cell;
+      if(i<m){circle(c,x,y,r,p.ok[i]?pc:col.soft);if(r>=7){c.fillStyle=col.bg;c.fillText(p.ok[i]?'H':'T',x,y+1)}}else circle(c,x,y,r,null,col.line)}
+    const fs=Math.max(12,Math.min(15,w/24));c.font=fs+'px Inter,system-ui,sans-serif';c.textBaseline='alphabetic';
+    if(p.n>100){c.fillStyle=col.soft;c.fillText(`first 100 of ${p.n.toLocaleString('en-US')} flips`,w/2,rows*cell+fs+4)}
+    const L=w*.3,BW=w*.66,bh=w*.1;
+    [[1,'Heads',w*.72],[0,'Tails',w*.87]].forEach(([v,name,y])=>{const f=p.shown?p.counts[v]/p.shown:0;
+      c.fillStyle=col.line;c.fillRect(L,y,BW,bh);c.fillStyle=v?pc:col.soft;c.fillRect(L,y,BW*f,bh);
+      c.fillStyle=col.ink;c.textAlign='left';c.fillText(`${name} ${p.counts[v].toLocaleString('en-US')}`,0,y+bh*.7);
+      c.textAlign='right';c.fillStyle=f>.12?col.bg:col.ink;c.fillText(Math.round(f*100)+'%',L+Math.max(BW*f-4,40),y+bh*.7)});
+    c.strokeStyle=col.ink;c.setLineDash([4,3]);c.beginPath();c.moveTo(L+BW*S.coin.v.p/100,w*.69);c.lineTo(L+BW*S.coin.v.p/100,w*.99);c.stroke();c.setLineDash([]);
+  }else{
+    for(let k=p.drawn;k<p.shown;k++)p.counts[p.xs[k]+p.ys[k]]++;p.drawn=p.shown;
+    c.clearRect(0,0,w,w);
+    const top=10,bot=w-28,H=bot-top,bw=w/11,max=.26,fs=Math.max(12,Math.min(14,w/26));
+    c.font=fs+'px Inter,system-ui,sans-serif';c.textAlign='center';
+    for(let t=2;t<=12;t++){const i=t-2,x=i*bw,f=p.shown?p.counts[t]/p.shown:0,hb=Math.min(f/max,1)*H,tr=(6-Math.abs(t-7))/36;
+      c.fillStyle=pc;c.globalAlpha=t===S.dice.v.t?1:.4;c.fillRect(x+bw*.14,bot-hb,bw*.72,hb);c.globalAlpha=1;
+      c.fillStyle=col.ink;c.fillRect(x+bw*.06,bot-tr/max*H-1.5,bw*.88,3);
+      c.fillStyle=t===S.dice.v.t?pc:col.soft;c.fillText(t,x+bw/2,w-8)}
+    c.strokeStyle=col.ink;c.lineWidth=1;c.beginPath();c.moveTo(0,bot+.5);c.lineTo(w,bot+.5);c.stroke();
+  }
+  for(let k=p.ht;k<p.shown;k++)p.hc+=p.ok[k];p.ht=p.shown;
+  if(p.shown){const v=s.est(p.hc,p.shown),dv=Math.abs(v-s.truth),off=s.truth>1e-3?dv/s.truth*100:null;p.err=off;
+    p.e.textContent=s.fmt(v);p.r.textContent=`${s.what} · ${p.shown.toLocaleString('en-US')} tries · off by ${off==null?(dv*100).toFixed(2)+' points':(off<.1?off.toFixed(2):off.toFixed(1))+'%'}`}
+}
+
+const NSVG='http://www.w3.org/2000/svg';
+function el(tag,a,txt){const e=document.createElementNS(NSVG,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+function drawConv(){
+  const svg=$('conv'),W=svg.clientWidth,H=svg.clientHeight||92,s=S[sc],L=42,Rm=8,T=6,B=20;svg.replaceChildren();svg.setAttribute('height',H);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const nmax=P[0].n,lx=k=>L+(Math.log10(k)/Math.log10(nmax))*(W-L-Rm),ly=v=>T+(1-(Math.min(Math.max(v,s.lo),s.hi)-s.lo)/(s.hi-s.lo))*(H-T-B);
+  const yl=v=>sc==='pi'?v.toFixed(1):(v*100).toFixed(s.hi<.2?1:0)+'%';
+  for(let e=0;10**e<=nmax;e++){const x=lx(10**e);svg.append(el('line',{x1:x,x2:x,y1:T,y2:H-B,stroke:col.line}),el('text',{x,y:H-8,'text-anchor':'middle',fill:col.soft,'font-size':12},lab(10**e)))}
+  [s.lo,(s.lo+s.hi)/2,s.hi].forEach(v=>svg.append(el('text',{x:L-6,y:ly(v)+4,'text-anchor':'end',fill:col.soft,'font-size':12},yl(v))));
+  const ty=ly(s.truth);svg.append(el('line',{x1:L,x2:W-Rm,y1:ty,y2:ty,stroke:col.ink,'stroke-dasharray':'5 4','stroke-width':1.5}),el('text',{x:W-Rm,y:ty-6,'text-anchor':'end',fill:col.ink,'font-size':13},s.tname));
+  P.forEach(p=>{const pts=p.conv.filter(q=>q[0]<=p.shown);if(!pts.length)return;
+    svg.append(el('polyline',{points:pts.map(q=>lx(q[0]).toFixed(1)+','+ly(q[1]).toFixed(1)).join(' '),fill:'none',stroke:col[p.id],'stroke-width':2,'stroke-linejoin':'round'}));
+    const q=pts[pts.length-1];svg.append(el('circle',{cx:lx(q[0]),cy:ly(q[1]),r:4.5,fill:col[p.id]}))});
+}
+function drawRace(){$('count').textContent=P[0].shown?`${P[0].shown.toLocaleString('en-US')} tries so far`:''}
+function drawAll(full){P.forEach(p=>drawPanel(p,full));drawConv();drawRace()}
+
+let raf=0;
+function play(race){
+  cancelAnimationFrame(raf);const s=S[sc];if(!s.ready)ready(s);
+  if(race===true){P[0].n=100000;segs()}else race=false;
+  P.forEach(p=>load(p,simulate(p)));
+  if(still){P.forEach(p=>p.shown=p.n);drawAll(true);return}
+  const t0=performance.now(),dur=race?14000:DUR,top=Math.log10(P[0].n);let ls=t0;P.forEach(p=>drawPanel(p,true));
+  const step=now=>{const f=Math.min((now-t0)/dur,1);
+    P.forEach(p=>{p.shown=race?Math.min(p.n,Math.max(1,Math.round(10**(f*top)))):Math.max(1,Math.round(p.n*f))});
+    if(s.gen&&now-ls>350&&f<1){ls=now;P.forEach(p=>{if(p.shown<p.n)p.sample=s.run()})}
+    drawAll(false);if(f<1)raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);
+}
+function segs(){P.forEach(p=>{p.seg.innerHTML=NS.map(n=>`<button type="button" class="${n===p.n?'on':''}" data-n="${n}" aria-pressed="${n===p.n}" id="n${p.id}${n}"><span>${lab(n)}</span></button>`).join('')})}
+function fitStage(){const st=$('stage'),z=Math.floor(Math.min(st.clientWidth,st.clientHeight))-12;if(z>0)P[0].cv.style.width=P[0].cv.style.height=z+'px'}
+const ICON={"para":"<path d=\"M6 21a18 13 0 0 1 36 0z\" fill=\"var(--a)\"/><path d=\"M6 21l18 13M42 21 24 34M17 21l7 13M31 21l-7 13\" stroke=\"currentColor\" stroke-width=\"1.3\" fill=\"none\"/><circle cx=\"24\" cy=\"36\" r=\"3\" fill=\"currentColor\"/><ellipse cx=\"24\" cy=\"44\" rx=\"13\" ry=\"2.6\" fill=\"none\" stroke=\"var(--soft)\" stroke-width=\"1.6\"/>","sar":"<circle cx=\"24\" cy=\"24\" r=\"15.5\" fill=\"none\" stroke=\"var(--a)\" stroke-width=\"9\"/><circle cx=\"24\" cy=\"24\" r=\"15.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"9\" stroke-dasharray=\"8 16.35\" stroke-dashoffset=\"4\"/><circle cx=\"24\" cy=\"24\" r=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"/><circle cx=\"24\" cy=\"24\" r=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"/>","fleet":"<rect x=\"4\" y=\"14\" width=\"25\" height=\"17\" rx=\"2\" fill=\"var(--a)\"/><path d=\"M30 19h8l6 6.5V31H30z\" fill=\"var(--a)\"/><rect x=\"33\" y=\"21.5\" width=\"5\" height=\"4\" rx=\"1\" fill=\"var(--bg)\"/><circle cx=\"12\" cy=\"34\" r=\"4.5\" fill=\"currentColor\"/><circle cx=\"36\" cy=\"34\" r=\"4.5\" fill=\"currentColor\"/>","pi": "<rect x=\"6\" y=\"6\" width=\"36\" height=\"36\" rx=\"3\" fill=\"var(--line)\"/><circle cx=\"24\" cy=\"24\" r=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"18\" cy=\"19\" r=\"2.8\" fill=\"var(--a)\"/><circle cx=\"29\" cy=\"16\" r=\"2.8\" fill=\"var(--a)\"/><circle cx=\"27\" cy=\"30\" r=\"2.8\" fill=\"var(--a)\"/><circle cx=\"16\" cy=\"30\" r=\"2.8\" fill=\"var(--a)\"/><circle cx=\"9.5\" cy=\"39\" r=\"2.8\" fill=\"var(--soft)\"/><circle cx=\"39\" cy=\"9.5\" r=\"2.8\" fill=\"var(--soft)\"/>", "dice": "<rect x=\"4\" y=\"8\" width=\"21\" height=\"21\" rx=\"4\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"9.5\" cy=\"13.5\" r=\"2\" fill=\"currentColor\"/><circle cx=\"14.5\" cy=\"18.5\" r=\"2\" fill=\"currentColor\"/><circle cx=\"19.5\" cy=\"23.5\" r=\"2\" fill=\"currentColor\"/><rect x=\"22\" y=\"20\" width=\"21\" height=\"21\" rx=\"4\" fill=\"var(--a)\"/><circle cx=\"27.5\" cy=\"25.5\" r=\"2\" fill=\"#fff\"/><circle cx=\"37.5\" cy=\"25.5\" r=\"2\" fill=\"#fff\"/><circle cx=\"27.5\" cy=\"35.5\" r=\"2\" fill=\"#fff\"/><circle cx=\"37.5\" cy=\"35.5\" r=\"2\" fill=\"#fff\"/>", "coin": "<circle cx=\"24\" cy=\"24\" r=\"18\" fill=\"var(--a)\"/><circle cx=\"24\" cy=\"24\" r=\"14\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".55\" stroke-width=\"1.5\"/><text x=\"24\" y=\"30.5\" text-anchor=\"middle\" font-size=\"18\" font-weight=\"700\" fill=\"#fff\" font-family=\"Inter,system-ui,sans-serif\">H</text>", "birthday": "<rect x=\"7\" y=\"24\" width=\"34\" height=\"17\" rx=\"3\" fill=\"var(--a)\"/><path d=\"M7 30q4.25 4 8.5 0t8.5 0 8.5 0 8.5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"/><rect x=\"14\" y=\"14\" width=\"3\" height=\"10\" fill=\"currentColor\"/><rect x=\"22.5\" y=\"14\" width=\"3\" height=\"10\" fill=\"currentColor\"/><rect x=\"31\" y=\"14\" width=\"3\" height=\"10\" fill=\"currentColor\"/><path d=\"M15.5 7q3 3.5 0 6q-3-2.5 0-6zM24 7q3 3.5 0 6q-3-2.5 0-6zM32.5 7q3 3.5 0 6q-3-2.5 0-6z\" fill=\"#f2a31b\"/>", "pens": "<path d=\"M5 38V11h38v27\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M5 18h38M5 25h38M5 32h38M13 11v27M21 11v27M29 11v27M37 11v27\" stroke=\"var(--soft)\" stroke-width=\".8\" opacity=\".6\"/><circle cx=\"25\" cy=\"33\" r=\"7\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M25 29.5l3 2.2-1.1 3.5h-3.8l-1.1-3.5z\" fill=\"var(--a)\"/>", "bridge": "<path d=\"M3 43h42\" stroke=\"var(--b)\" stroke-width=\"2.5\"/><path d=\"M8 24v18M40 24v18\" stroke=\"currentColor\" stroke-width=\"3.5\"/><path d=\"M8 40Q24 22 40 40\" fill=\"none\" stroke=\"var(--soft)\" stroke-width=\"2\"/><path d=\"M3 24h42\" stroke=\"currentColor\" stroke-width=\"3.5\"/><rect x=\"16\" y=\"13\" width=\"13\" height=\"9\" rx=\"1.5\" fill=\"var(--a)\"/><rect x=\"29.5\" y=\"16\" width=\"5\" height=\"6\" rx=\"1\" fill=\"var(--a)\"/>", "flu": "<g stroke=\"var(--a)\" stroke-width=\"2.5\" stroke-linecap=\"round\"><path d=\"M24 24L41.0 24.0\"/><path d=\"M24 24L36.0 36.0\"/><path d=\"M24 24L24.0 41.0\"/><path d=\"M24 24L12.0 36.0\"/><path d=\"M24 24L7.0 24.0\"/><path d=\"M24 24L12.0 12.0\"/><path d=\"M24 24L24.0 7.0\"/><path d=\"M24 24L36.0 12.0\"/></g><circle cx=\"42.0\" cy=\"24.0\" r=\"3\" fill=\"var(--a)\"/><circle cx=\"36.7\" cy=\"36.7\" r=\"3\" fill=\"var(--a)\"/><circle cx=\"24.0\" cy=\"42.0\" r=\"3\" fill=\"var(--a)\"/><circle cx=\"11.3\" cy=\"36.7\" r=\"3\" fill=\"var(--a)\"/><circle cx=\"6.0\" cy=\"24.0\" r=\"3\" fill=\"var(--a)\"/><circle cx=\"11.3\" cy=\"11.3\" r=\"3\" fill=\"var(--a)\"/><circle cx=\"24.0\" cy=\"6.0\" r=\"3\" fill=\"var(--a)\"/><circle cx=\"36.7\" cy=\"11.3\" r=\"3\" fill=\"var(--a)\"/><circle cx=\"24\" cy=\"24\" r=\"11\" fill=\"var(--a)\"/><circle cx=\"20.5\" cy=\"21\" r=\"2.2\" fill=\"#fff\" opacity=\".7\"/><circle cx=\"27\" cy=\"27\" r=\"1.6\" fill=\"#fff\" opacity=\".7\"/>", "commute": "<rect x=\"8\" y=\"8\" width=\"32\" height=\"28\" rx=\"5\" fill=\"var(--a)\"/><rect x=\"12\" y=\"12\" width=\"24\" height=\"11\" rx=\"2\" fill=\"var(--bg)\"/><rect x=\"12\" y=\"28\" width=\"5\" height=\"3\" rx=\"1\" fill=\"#fff\"/><rect x=\"31\" y=\"28\" width=\"5\" height=\"3\" rx=\"1\" fill=\"#fff\"/><circle cx=\"16\" cy=\"39\" r=\"4\" fill=\"currentColor\"/><circle cx=\"32\" cy=\"39\" r=\"4\" fill=\"currentColor\"/>", "species": "<ellipse cx=\"24\" cy=\"32\" rx=\"10.5\" ry=\"9\" fill=\"var(--a)\"/><ellipse cx=\"11\" cy=\"20\" rx=\"4.2\" ry=\"5.4\" fill=\"var(--a)\"/><ellipse cx=\"19.5\" cy=\"12\" rx=\"4.2\" ry=\"5.4\" fill=\"var(--a)\"/><ellipse cx=\"28.5\" cy=\"12\" rx=\"4.2\" ry=\"5.4\" fill=\"var(--a)\"/><ellipse cx=\"37\" cy=\"20\" rx=\"4.2\" ry=\"5.4\" fill=\"var(--a)\"/>"};
+$('cards').innerHTML=KEYS.map(k=>`<button class="card" type="button" data-s="${k}" id="card-${k}"><svg viewBox="0 0 48 48" aria-hidden="true">${ICON[k]}</svg><span>${S[k].tab}</span></button>`).join('');
+let fromHome=false,entered=null;
+function show(){
+  const k=location.hash.slice(1);
+  if(S[k]){
+    $('home').hidden=true;$('sim').hidden=false;
+    if(entered!==k){entered=k;sc=k;$('simTitle').textContent=S[k].tab;$('q').textContent=S[k].q;$('ask').textContent=S[k].ask;
+      $('more').open=matchMedia('(min-width:900px)').matches;$('setBtn').hidden=!S[k].par;$('sheet').hidden=true;segs();fitStage();play()}
+    else{fitStage();drawAll(true)}
+  }else{cancelAnimationFrame(raf);entered=null;fromHome=false;$('sheet').hidden=true;$('sim').hidden=true;$('home').hidden=false}
+  scrollTo(0,0);
+}
+$('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;fromHome=true;location.hash=b.dataset.s});
+$('back').addEventListener('click',()=>{if(fromHome)history.back();else location.hash=''});
+addEventListener('hashchange',show);
+P.forEach(p=>p.seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;p.n=+b.dataset.n;segs();play()}));
+$('run').addEventListener('click',()=>play());
+$('raceBtn').addEventListener('click',()=>play(true));
+$('more').addEventListener('toggle',()=>{fitStage();drawAll(true)});
+const ro=new ResizeObserver(()=>{if($('sim').hidden)return;fitStage();drawAll(true)});ro.observe($('stage'));ro.observe($('conv'));
+const mo=new MutationObserver(()=>{colors();if(!$('sim').hidden)drawAll(true)});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{colors();if(!$('sim').hidden)drawAll(true)});
+const fv=(p,x)=>(p[4]<1?x.toFixed(1):x)+p[6];
+function sliders(){const t=S[sc];$('sliders').innerHTML=t.par.map(p=>`<label class="sl" for="s-${p[0]}"><span><b>${p[1]}</b><output id="o-${p[0]}">${fv(p,t.v[p[0]])}</output></span><input type="range" id="s-${p[0]}" data-k="${p[0]}" min="${p[2]}" max="${p[3]}" step="${p[4]}" value="${t.v[p[0]]}"></label>`).join('');ans()}
+function ans(){const t=S[sc];$('shr').innerHTML=t.ready?`Right answer with these numbers: <b>${t.tname}</b>`:'Working out the right answer…'}
+function applySet(){const t=S[sc];t.ready=0;texts(t);save();$('q').textContent=t.q;$('ask').textContent=t.ask;play();ans()}
+let tm=0;
+$('sliders').addEventListener('input',e=>{const i=e.target;if(!i.dataset.k)return;const t=S[sc],p=t.par.find(q=>q[0]===i.dataset.k),x=+i.value;t.v[p[0]]=x;$('o-'+p[0]).textContent=fv(p,x);clearTimeout(tm);tm=setTimeout(applySet,300)});
+$('setBtn').addEventListener('click',()=>{if($('sheet').hidden){sliders();$('sheet').hidden=false;$('sliders').querySelector('input')?.focus()}else $('sheet').hidden=true});
+$('done').addEventListener('click',()=>{$('sheet').hidden=true;$('setBtn').focus()});
+$('reset').addEventListener('click',()=>{const t=S[sc];t.par.forEach(p=>t.v[p[0]]=p[5]);sliders();applySet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden){$('sheet').hidden=true;$('setBtn').focus()}});
+colors();show();
+}
+</script>
+<script>
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
