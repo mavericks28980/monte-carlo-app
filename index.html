@@ -30,9 +30,6 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--b);outline-of
 #home{min-height:100%;max-width:980px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:16px}
 #home h1{font-size:clamp(32px,7vw,52px)}
 .lede{margin:0;color:var(--soft);max-width:60ch;font-size:16px}
-.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;font-weight:600}
-.flow span{background:var(--panel);border-radius:999px;padding:6px 12px}
-.flow i{font-style:normal;color:var(--a)}
 .pick{font:600 17px Inter,system-ui,sans-serif;margin:4px 0 -4px}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(min-width:700px){.cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
@@ -97,7 +94,6 @@ details p{margin:4px 0 0;max-width:62ch}
 <main id="home" class="pad">
   <h1>Monte Carlo simulation</h1>
   <p class="lede">Some questions are too hard to solve with a formula. Monte Carlo simulation answers them a simpler way: try the situation many times at random and count what happens. The more tries, the closer the answer gets to the truth.</p>
-  <div class="flow"><span>Try at random</span><i>→</i><span>Check what happened</span><i>→</i><span>Count and repeat</span></div>
   <h2 class="pick">Pick an example</h2>
   <div class="cards" id="cards"></div>
 </main>
